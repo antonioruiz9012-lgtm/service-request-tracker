@@ -1,0 +1,8 @@
+CREATE TABLE requests (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ title VARCHAR(120) NOT NULL,
+ zone VARCHAR(50) NOT NULL,
+ status ENUM('pending','active','closed') NOT NULL DEFAULT 'pending',
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ INDEX by_status(status,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
