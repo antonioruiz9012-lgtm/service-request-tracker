@@ -1,11 +1,24 @@
 No syntax errors detected in public/index.php
 No syntax errors detected in db.php
-8.4.27 / 11.8.9-MariaDB-0+deb13u1 from Debian
+PHP 8.4.27
+Array
+(
+    [VERSION()] => 8.4.13
+    [@@version_comment] => MySQL Community Server - GPL
+    [DATABASE()] => tracker_demo
+)
 PASS HTTP validation, CSRF, create, close, reload, search, escaping and CSV [['5', 'Revisión, zona "Niño"', 'Niño', 'Cerrada'], ['2', 'Calibrar báscula', 'Almacén', 'Cerrada']]
 No syntax errors detected in public/index.php
 No syntax errors detected in db.php
-8.4.27 / 11.8.9-MariaDB-0+deb13u1 from Debian
+PHP 8.4.27
+Array
+(
+    [VERSION()] => 8.4.13
+    [@@version_comment] => MySQL Community Server - GPL
+    [DATABASE()] => tracker_demo
+)
 PASS invalid title, CSRF and state rejected, still four records
 PASS creation, close, reload and layout at 1280 and 390 px
-PASS CSV equals closed screen [['5', 'Revisión, zona "Niño"', 'Niño', 'Cerrada'], ['2', 'Calibrar báscula', 'Almacén', 'Cerrada']]
+PASS downloaded CSV equals closed screen [['5', 'Revisión, zona "Niño"', 'Niño', 'Cerrada'], ['2', 'Calibrar báscula', 'Almacén', 'Cerrada']]
+PASS mobile tap filter and byte-identical CSV at 390 x 844
 PASS combined search, escaped markup and CSV formula prefix

@@ -1,51 +1,70 @@
-# Service request tracker demo
+# Service request tracker
 
-A maintenance team needs to see which jobs are still open and send a list of completed work. In this synthetic demo, closing one request brought the closed list to two. The CSV matched both visible records exactly and excluded all three unfinished jobs.
+A maintenance team needs to separate finished jobs from work still in progress. In this Spanish-language demo, closing a new request leaves two closed records. The desktop and mobile CSV downloads contain the same two jobs and exclude all three unfinished ones.
 
-[Desktop](board-1280.png) and [mobile](board-390.png) show the actual Spanish interface after the update. [Test output](test-results.txt) records two independent runs.
+![Two closed service requests](closed-desktop.png)
 
-## Run locally
+[Mobile filter](closed-mobile.png) · [Downloaded CSV](closed.csv) · [Test log](test-results.txt) · [All requests](board-1280.png)
 
-Use a disposable local MySQL 8 or MariaDB server, PHP 8.2+ with pdo_mysql and mbstring, and a writable PHP session directory. Run from tracker in Bash. Only serve public/. This single-user demo has no login or access roles. Keep it on loopback and use fictional data.
+## Start locally
 
-In a local admin SQL session (mysql -u root -p or mariadb), replace the password placeholder with a unique local password and run once on a fresh instance.
+Use a fresh disposable MySQL 8 instance, its command-line client, PHP 8.2+ with pdo_mysql, mbstring and writable session storage. Run commands from this directory. This single-user demo has no authentication. Use synthetic data and bind only to loopback. GitHub Pages cannot run PHP.
+
+Start a local admin session with the following command.
+
+    mysql --default-character-set=utf8mb4 -u root -p
+
+In that client, replace the password placeholder with a unique local password. Run these commands once.
 
     CREATE DATABASE tracker_demo CHARACTER SET utf8mb4;
     CREATE USER 'tracker'@'127.0.0.1' IDENTIFIED BY 'REPLACE_WITH_LOCAL_PASSWORD';
-    GRANT SELECT,INSERT,UPDATE ON tracker_demo.* TO 'tracker'@'127.0.0.1';
+    GRANT SELECT, INSERT, UPDATE ON tracker_demo.* TO 'tracker'@'127.0.0.1';
+    USE tracker_demo;
+    SOURCE schema.sql
+    SOURCE seed.sql
+    exit
 
-Load the files as admin. Substitute mariadb for mysql if needed.
+In PowerShell, start the application with the same local password. Adjust port 3306 if needed.
 
-    mysql --default-character-set=utf8mb4 -u root -p tracker_demo < schema.sql
-    mysql --default-character-set=utf8mb4 -u root -p tracker_demo < seed.sql
+    $env:TRACK_DSN = 'mysql:host=127.0.0.1;port=3306;dbname=tracker_demo;charset=utf8mb4'
+    $env:TRACK_USER = 'tracker'
+    $env:TRACK_PASS = (Get-Credential -UserName tracker -Message 'Local database password').GetNetworkCredential().Password
+    php engine.php
+    php -S 127.0.0.1:8080 -t public
+
+In Bash, use these commands instead.
+
     export TRACK_DSN='mysql:host=127.0.0.1;port=3306;dbname=tracker_demo;charset=utf8mb4'
     export TRACK_USER=tracker
     read -rsp "Local tracker password " TRACK_PASS
     export TRACK_PASS
-    php -r 'require "db.php"; echo connectDB()->query("SELECT VERSION()")->fetchColumn(),PHP_EOL;'
+    php engine.php
     php -S 127.0.0.1:8080 -t public
 
-Open http://127.0.0.1:8080/ and enter a title and zone. Choose a status and click Guardar. Apply filters with Filtrar before downloading CSV. Stop with Ctrl+C.
+Open http://127.0.0.1:8080/ and enter a title and zone. Choose a status and click Guardar. Apply filters with Filtrar before downloading CSV. Stop with Ctrl+C and close the terminal to clear the session environment.
 
-## Repeat the checks
+## Verification
 
-In a second terminal in tracker, choose one test per fresh four-row database. Each adds two rows. The HTTP test uses Python 3.10+ and its standard library.
+Each test needs a separate fresh database with just the four seed records. Run one test before making manual changes. Each adds two records. Use a second terminal in this directory with Python 3.10+.
 
-    python3 http_test.py
+For the HTTP test, run the following.
 
-For the browser test use a fresh seed instead. It refreshes the screenshots. Set CHROMIUM_BIN to an existing Chromium executable or install Playwright Chromium as shown.
+    python http_test.py
 
-    python3 -m venv .venv
-    .venv/bin/python -m pip install playwright
-    .venv/bin/python -m playwright install chromium
-    .venv/bin/python smoke.py
+For the browser test, use a new seeded instance. This test refreshes the screenshots and closed.csv. Set CHROMIUM_BIN to use an existing Chromium executable or install Playwright Chromium.
 
-Both passed on PHP 8.4.27 with PDO MySQL and MariaDB 11.8.9 on local port 33865. The tests created Revisión, zona "Niño", closed it, reloaded, and matched the filtered CSV to IDs 5 and 2. Chromium showed no horizontal overflow at 390 and 1280 pixels. The server rejected whitespace-only titles and invalid states with 422 and a bad CSRF token with 403. The row count stayed at four after those attempts.
+    python -m pip install playwright
+    python -m playwright install chromium
+    python smoke.py
 
-The app binds query parameters, escapes HTML and prefixes formula-like CSV cells with an apostrophe. Import untrusted text as text. The tests parsed CSV with Python and checked a formula prefix and literal HTML. Oracle MySQL and desktop Excel remain untested.
+The tests ran on Linux with PHP 8.4.27 and MySQL Community Server 8.4.13 on loopback port 33865. The diagnostic in engine.php uses the same PDO connection as the application. The test harness initialized the tables through PDO. Windows setup and desktop Excel were not tested.
+
+The browser created Revisión, zona "Niño", closed it and reloaded. IDs 5 and 2 matched the downloaded CSV in all four fields. Filtering closed jobs by Niño returned only ID 5. Filtering them by Taller returned no records. Chromium used a 1280-pixel desktop and a 390 × 844 touch emulation. The mobile test tapped the filter and download buttons and compared the downloaded bytes with the desktop CSV.
+
+Server checks rejected empty and whitespace-only titles and invalid states with HTTP 422 and an incorrect CSRF token with 403. The count stayed at four after these attempts. The application binds query parameters, escapes HTML and prefixes formula-like CSV cells with an apostrophe. Tests checked literal HTML and a formula prefix. Import untrusted data as text.
 
 ## Customer brief
 
-**EN** I build a shared service log so teams can update requests by area and export just the jobs they have finished.
+**EN** I build service logs that let teams update requests by area and export only completed work.
 
-**ES** Desarrollo un registro de servicio para que tu equipo actualice solicitudes por zona y exporte solo los trabajos terminados.
+**ES** Desarrollo registros de servicio para actualizar solicitudes por zona y exportar solo los trabajos terminados.
